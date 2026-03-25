@@ -1,0 +1,198 @@
+Link: https://copilot.microsoft.com/chats/sG5UMcF4Ve35TSY5bTqtR
+
+Iniciei o apimatt em 25/03/2026, com a seguinte pergunta no Copilot:
+
+pode criar as etapas do zero , desde a instalação do VS code (ara leigo esmo) , passo a passo simples , para eu criar uma suite simples de testes cypress com a funcionalidade bdd gherkin, com um exemplo já pronto que tenha 5 testes bdd front-end do site https://front.serverest.dev e 5 testes bdd back-end do site https://serverest.dev (POST e GET) ?
+
+Vou montar isso como se a gente estivesse sentado lado a lado, começando do zero mesmo. Vai ficar longo, mas direto e prático.
+
+1. Preparar o ambiente (Windows)
+1.1. Instalar Node.js
+Passo 1: Acesse o site: pesquise por “Node.js download” e baixe a versão LTS.[OK]
+
+Passo 2: Execute o instalador e vá clicando em Next até o final.[OK]
+
+Passo 3: Depois de instalar, abra o Prompt de Comando e digite:
+
+bash
+node -v
+npm -v
+Se aparecerem versões (ex: v20.x), está ok. [OK]
+
+1.2. Instalar VS Code [OK]
+Passo 1: Pesquise por “Download VS Code” e baixe a versão para Windows.
+
+Passo 2: Instale com as opções padrão.
+
+Passo 3: Abra o VS Code.[OK]
+
+2. Criar o projeto Cypress do zero
+2.1. Criar pasta do projeto
+Crie uma pasta, por exemplo: cypress-serverest-bdd [OK] CRIEI apimatt
+
+No VS Code, clique em File > Open Folder e selecione essa pasta.[OK]
+
+2.2. Iniciar o projeto Node
+No VS Code, abra o terminal:
+
+Menu Terminal > New Terminal
+
+No terminal, digite:
+
+bash
+npm init -y
+Isso cria o arquivo package.json.[OK]
+
+2.3. Instalar Cypress + BDD (Gherkin)
+No mesmo terminal: [OK]
+
+bash
+npm install cypress @badeball/cypress-cucumber-preprocessor @bahmutov/cypress-esbuild
+
+3. Configurar o Cypress com Gherkin
+3.1. Criar arquivo de configuração cypress.config.js
+Na raiz do projeto, crie o arquivo cypress.config.js com o conteúdo: [OK]
+
+js
+const { defineConfig } = require("cypress");
+const createBundler = require("@bahmutov/cypress-esbuild-preprocessor");
+const createEsbuildPlugin =
+  require("@badeball/cypress-cucumber-preprocessor/esbuild").createEsbuildPlugin;
+const addCucumberPreprocessorPlugin =
+  require("@badeball/cypress-cucumber-preprocessor").addCucumberPreprocessorPlugin;
+
+module.exports = defineConfig({
+  e2e: {
+    specPattern: "cypress/e2e/**/*.feature",
+    baseUrl: "https://front.serverest.dev",
+    async setupNodeEvents(on, config) {
+      const bundler = createBundler({
+        plugins: [createEsbuildPlugin(config)],
+      });
+
+      on("file:preprocessor", bundler);
+      await addCucumberPreprocessorPlugin(on, config);
+
+      return config;
+    },
+  },
+});
+
+3.2. Estrutura de pastas
+Crie as pastas: [OK]
+
+text
+cypress/
+  e2e/
+    frontend/
+    backend/
+  support/
+  
+E dentro de cypress/e2e, crie: [OK]
+
+text
+cypress/
+  e2e/
+    frontend/
+      frontend.feature
+      frontend.steps.js
+    backend/
+      backend.feature
+      backend.steps.js  
+	  
+	  4. Testes BDD Front-end (5 cenários) – https://front.serverest.dev
+4.1. Arquivo de feature: cypress/e2e/frontend/frontend.feature
+gherkin [OK]
+Feature: Testes de front-end no ServeRest
+
+  Background:
+    Given que eu acesso a página inicial do ServeRest
+
+  Scenario: Login com credenciais inválidas
+    When eu tento fazer login com email "invalido@teste.com" e senha "123456"
+    Then devo ver uma mensagem de erro de login
+
+  Scenario: Acessar a página de cadastro
+    When eu clico no botão de cadastro
+    Then devo ver o formulário de cadastro de usuário
+
+  Scenario: Listar produtos na tela inicial
+    When eu navego para a página de produtos
+    Then devo ver uma lista de produtos cadastrados
+
+  Scenario: Tentar cadastrar usuário com dados inválidos
+    When eu tento cadastrar um usuário com nome "" email "teste@teste.com" e senha "123"
+    Then devo ver uma mensagem de erro de validação
+
+  Scenario: Ver detalhes de um produto
+    When eu clico em um produto da lista
+    Then devo ver os detalhes do produto selecionado
+Obs.: Os textos dos botões/campos podem variar um pouco na UI real. Se algo não bater, você só ajusta os seletores depois.
+
+4.2. Step definitions front-end: [OK] cypress/e2e/frontend/frontend.steps.js
+js
+const { Given, When, Then } = require("@badeball/cypress-cucumber-preprocessor");
+
+Given("que eu acesso a página inicial do ServeRest", () => {
+  cy.visit("/");
+});
+
+When(
+  "eu tento fazer login com email {string} e senha {string}",
+  (email, senha) => {
+    cy.contains("Login").click(); // ajuste se o texto for diferente
+    cy.get("input[name='email']").type(email);
+    cy.get("input[name='password']").type(senha);
+    cy.contains("Entrar").click(); // ajuste se necessário
+  }
+);
+
+Then("devo ver uma mensagem de erro de login", () => {
+  cy.contains("email ou senha inválidos", { matchCase: false }).should("exist");
+});
+
+When("eu clico no botão de cadastro", () => {
+  cy.contains("Cadastrar").click(); // ajuste se o texto for diferente
+});
+
+Then("devo ver o formulário de cadastro de usuário", () => {
+  cy.get("form").within(() => {
+    cy.get("input[name='nome']").should("exist");
+    cy.get("input[name='email']").should("exist");
+    cy.get("input[name='password']").should("exist");
+  });
+});
+
+When("eu navego para a página de produtos", () => {
+  cy.contains("Produtos").click(); // ajuste se necessário
+});
+
+Then("devo ver uma lista de produtos cadastrados", () => {
+  cy.get("table").should("exist");
+  cy.get("table tbody tr").its("length").should("be.greaterThan", 0);
+});
+
+When(
+  "eu tento cadastrar um usuário com nome {string} email {string} e senha {string}",
+  (nome, email, senha) => {
+    cy.contains("Cadastrar").click();
+    if (nome) cy.get("input[name='nome']").type(nome);
+    cy.get("input[name='email']").type(email);
+    cy.get("input[name='password']").type(senha);
+    cy.contains("Salvar").click(); // ajuste se necessário
+  }
+);
+
+Then("devo ver uma mensagem de erro de validação", () => {
+  cy.contains("campo obrigatório", { matchCase: false }).should("exist");
+});
+
+When("eu clico em um produto da lista", () => {
+  cy.contains("Produtos").click();
+  cy.get("table tbody tr").first().click();
+});
+
+Then("devo ver os detalhes do produto selecionado", () => {
+  cy.contains("Detalhes do produto", { matchCase: false }).should("exist");
+});
+Se algum seletor não bater com a tela real, você só abre o DevTools do navegador, inspeciona o elemento e ajusta o cy.get(...) ou cy.contains(...).
